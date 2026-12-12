@@ -356,4 +356,221 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   }
+
+  // --------------------------------------------------------------------------
+  // 1. Fast Minimal Preloader (Intro Curtain Reveal)
+  // --------------------------------------------------------------------------
+  const preloader = document.getElementById('preloader');
+  if (preloader) {
+    const hidePreloader = () => {
+      preloader.classList.add('is-hidden');
+      const cleanup = () => {
+        preloader.style.display = 'none';
+      };
+      preloader.addEventListener('transitionend', cleanup, { once: true });
+      // Fallback in case transitionend does not fire (e.g. reduced motion)
+      setTimeout(cleanup, 750);
+    };
+
+    setTimeout(hidePreloader, 800);
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. Interactive Particle Network (Hero Background Canvas)
+  // --------------------------------------------------------------------------
+  const heroSection = document.getElementById('hero');
+  const heroCanvas = document.getElementById('hero-particles');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (heroSection && heroCanvas && !prefersReducedMotion) {
+    const ctx = heroCanvas.getContext('2d');
+    if (ctx) {
+      let width = 0;
+      let height = 0;
+      let particles = [];
+      let rafId = null;
+      let isHeroVisible = true;
+
+      const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+      const mouse = { x: null, y: null, active: false };
+
+      function getConfig() {
+        const isMobile = window.innerWidth < 768;
+        return {
+          count: isMobile ? 20 : 52,
+          linkDistance: isMobile ? 95 : 130,
+          mouseDistance: 150,
+          speed: isMobile ? 0.25 : 0.34,
+        };
+      }
+
+      function createParticle(w, h, speed) {
+        const isCyan = Math.random() < 0.72;
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 2 * speed,
+          vy: (Math.random() - 0.5) * 2 * speed,
+          radius: Math.random() * 1.1 + 1.1,
+          color: isCyan ? 'rgba(6, 182, 212, 0.45)' : 'rgba(148, 163, 184, 0.28)',
+        };
+      }
+
+      function resizeCanvas() {
+        const rect = heroSection.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+
+        heroCanvas.width = Math.floor(width * dpr);
+        heroCanvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const { count, speed } = getConfig();
+        if (particles.length !== count) {
+          particles = Array.from({ length: count }, () => createParticle(width, height, speed));
+        } else {
+          particles.forEach((p) => {
+            if (p.x > width) p.x = Math.random() * width;
+            if (p.y > height) p.y = Math.random() * height;
+          });
+        }
+      }
+
+      function drawFrame() {
+        if (!isHeroVisible || document.hidden) {
+          rafId = null;
+          return;
+        }
+
+        const { linkDistance, mouseDistance } = getConfig();
+        const linkDistSq = linkDistance * linkDistance;
+        const mouseDistSq = mouseDistance * mouseDistance;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Update and draw particles
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x <= 0 || p.x >= width) p.vx *= -1;
+          if (p.y <= 0 || p.y >= height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          // Connect nearby particles
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dx = p.x - p2.x;
+            const dy = p.y - p2.y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < linkDistSq) {
+              const alpha = (1 - Math.sqrt(distSq) / linkDistance) * 0.14;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(6, 182, 212, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 0.75;
+              ctx.stroke();
+            }
+          }
+
+          // Connect particles near cursor on desktop
+          if (isFinePointer && mouse.active && mouse.x !== null && mouse.y !== null) {
+            const dx = p.x - mouse.x;
+            const dy = p.y - mouse.y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < mouseDistSq) {
+              const alpha = (1 - Math.sqrt(distSq) / mouseDistance) * 0.34;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+            }
+          }
+        }
+
+        rafId = requestAnimationFrame(drawFrame);
+      }
+
+      function startLoop() {
+        if (!rafId && isHeroVisible && !document.hidden) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      }
+
+      if (isFinePointer) {
+        heroSection.addEventListener('mousemove', (e) => {
+          const rect = heroSection.getBoundingClientRect();
+          mouse.x = e.clientX - rect.left;
+          mouse.y = e.clientY - rect.top;
+          mouse.active = true;
+        }, { passive: true });
+
+        heroSection.addEventListener('mouseleave', () => {
+          mouse.active = false;
+        });
+      }
+
+      if ('IntersectionObserver' in window) {
+        const heroObserver = new IntersectionObserver(
+          (entries) => {
+            isHeroVisible = entries[0].isIntersecting;
+            if (isHeroVisible) startLoop();
+          },
+          { threshold: 0.01 }
+        );
+        heroObserver.observe(heroSection);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) startLoop();
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resizeCanvas, 120);
+      });
+
+      resizeCanvas();
+      startLoop();
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. Magnetic Buttons (Desktop Only)
+  // --------------------------------------------------------------------------
+  const magneticButtons = document.querySelectorAll('.magnetic-btn');
+  if (magneticButtons.length > 0 && window.matchMedia('(pointer: fine)').matches && !prefersReducedMotion) {
+    const maxPull = 7;
+
+    magneticButtons.forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        const relY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+
+        const pullX = Math.max(-1, Math.min(1, relX)) * maxPull;
+        const pullY = Math.max(-1, Math.min(1, relY)) * maxPull;
+
+        btn.classList.add('is-magnetic-active');
+        btn.style.transform = `translate3d(${pullX.toFixed(2)}px, ${pullY.toFixed(2)}px, 0)`;
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        btn.classList.remove('is-magnetic-active');
+        btn.style.transform = 'translate3d(0, 0, 0)';
+      });
+    });
+  }
 });
