@@ -82,6 +82,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Close mobile menu automatically when crossing to desktop breakpoint
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 768 && isMenuOpen) {
+      closeMobileMenu();
+    }
+  }, { passive: true });
+
   // Dynamic Navbar Scroll Styling & Top Scroll Progress Bar
   const progressBar = document.getElementById('scroll-progress-bar');
   let lastScrollY = window.scrollY;
@@ -162,8 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // --------------------------------------------------------------------------
   // Interactive Mouse Spotlight (Desktop Only)
   // --------------------------------------------------------------------------
+  const isDesktopPointer = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
   const spotlight = document.getElementById('mouse-spotlight');
-  if (spotlight && window.matchMedia('(pointer: fine)').matches) {
+  if (spotlight && isDesktopPointer) {
     let targetX = -500;
     let targetY = -500;
     let currentX = -500;
@@ -391,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let rafId = null;
       let isHeroVisible = true;
 
-      const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+      const isFinePointer = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
       const mouse = { x: null, y: null, active: false };
 
       function getConfig() {
@@ -551,7 +559,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. Magnetic Buttons (Desktop Only)
   // --------------------------------------------------------------------------
   const magneticButtons = document.querySelectorAll('.magnetic-btn');
-  if (magneticButtons.length > 0 && window.matchMedia('(pointer: fine)').matches && !prefersReducedMotion) {
+  if (magneticButtons.length > 0 && isDesktopPointer && !prefersReducedMotion) {
     const maxPull = 7;
 
     magneticButtons.forEach((btn) => {
