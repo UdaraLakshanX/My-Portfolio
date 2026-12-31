@@ -6,6 +6,19 @@
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
+  width: 100%;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  width: 100%;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+canvas {
+  max-width: 100%;
 }
 
 /* Custom Text Selection */
@@ -225,8 +238,11 @@ html {
 
 .marquee-wrapper {
   overflow: hidden;
+  overflow-x: hidden;
   position: relative;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
 }
@@ -240,6 +256,400 @@ html {
 
 .marquee-wrapper:hover .marquee-track {
   animation-play-state: paused;
+}
+
+/* --------------------------------------------------------------------------
+   Fast Minimal Preloader (Intro Curtain Reveal)
+   -------------------------------------------------------------------------- */
+#preloader {
+  transition: transform 0.7s cubic-bezier(0.77, 0, 0.175, 1);
+  will-change: transform;
+}
+
+#preloader.is-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Rotating Light Beam Border (Conic Gradient Masked 1px Ring)
+   -------------------------------------------------------------------------- */
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes rotateBeam {
+  0% {
+    --beam-angle: 0deg;
+  }
+  100% {
+    --beam-angle: 360deg;
+  }
+}
+
+.beam-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--beam-angle),
+    rgba(39, 39, 42, 0.9) 0deg,
+    rgba(39, 39, 42, 0.9) 285deg,
+    rgba(6, 182, 212, 0.4) 318deg,
+    #22d3ee 344deg,
+    rgba(6, 182, 212, 0.85) 354deg,
+    rgba(39, 39, 42, 0.9) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: rotateBeam 5s linear infinite;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* --------------------------------------------------------------------------
+   Magnetic Buttons & Glossy Shimmer Sweep
+   -------------------------------------------------------------------------- */
+.magnetic-btn {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+  will-change: transform;
+}
+
+.magnetic-btn.is-magnetic-active {
+  transition:
+    transform 0.08s ease-out,
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.4) 50%,
+    rgba(255, 255, 255, 0.08) 62%,
+    transparent 85%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+
+.shimmer-btn:hover::after {
+  animation: shimmerSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  #mouse-spotlight {
+    display: none !important;
+  }
+  .magnetic-btn {
+    transform: none !important;
+  }
+  .shimmer-btn:hover::after {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #preloader {
+    transition-duration: 0.01ms;
+  }
+  .beam-border::before,
+  .shimmer-btn:hover::after {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Mobile-First Explicit Overrides (<= 768px) - Desktop (> 768px) Untouched
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* 1. Root Viewport & Overflow Containment */
+  html,
+  body {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  main,
+  header,
+  footer,
+  #hero,
+  #about,
+  #services,
+  #projects,
+  #contact,
+  .marquee-wrapper {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  #hero .hero-glow {
+    width: 340px;
+    height: 340px;
+    max-width: 100vw;
+    background: radial-gradient(
+      circle at center,
+      #06b6d4 0%,
+      rgba(6, 182, 212, 0.45) 42%,
+      transparent 72%
+    );
+    filter: blur(60px);
+    opacity: 0.22;
+    animation: none;
+  }
+
+  /* 4. Navbar & Section Headings */
+  #navbar .navbar-inner {
+    padding: 14px 16px !important;
+    height: auto;
+    min-height: 60px;
+  }
+
+  #navbar .navbar-logo {
+    font-size: 1.25rem !important;
+  }
+
+  #navbar .desktop-nav,
+  #navbar .desktop-cta {
+    display: none !important;
+  }
+
+  #navbar #mobile-menu-btn {
+    display: flex !important;
+  }
+
+  #about h2,
+  #services h2,
+  #projects h2,
+  #contact h2 {
+    font-size: 1.92rem !important;
+    line-height: 1.2 !important;
+  }
+
+  /* 2. Hero Section (Bold Editorial Mobile Feel) */
+  #hero {
+    min-height: 100dvh;
+    padding: 96px 20px 32px !important;
+  }
+
+  #hero .hero-status-badge {
+    font-size: 12px !important;
+    padding: 6px 14px !important;
+    margin-bottom: 18px !important;
+  }
+
+  #hero .hero-status-badge > span:last-child {
+    font-size: 12px !important;
+    line-height: 1.35;
+  }
+
+  #hero .hero-eyebrow {
+    letter-spacing: 0.25em !important;
+    font-size: 0.8rem !important;
+    margin-bottom: 8px !important;
+  }
+
+  #hero h1 {
+    font-size: clamp(3.3rem, 15vw, 4.5rem) !important;
+    font-weight: 800 !important;
+    line-height: 0.98 !important;
+    letter-spacing: -0.04em !important;
+    margin-bottom: 0 !important;
+    background: linear-gradient(180deg, #ffffff 40%, #94a3b8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  #hero h1 br {
+    display: block;
+  }
+
+  #hero h1 .hero-name-dot {
+    color: #06b6d4 !important;
+    -webkit-text-fill-color: #06b6d4 !important;
+    text-shadow: 0 0 20px rgba(6, 182, 212, 0.7);
+  }
+
+  #hero .hero-role {
+    min-height: 1.8em !important;
+    font-size: 1.15rem !important;
+    margin-top: 14px !important;
+    margin-bottom: 0 !important;
+    line-height: 1.4;
+  }
+
+  #hero .hero-role #typewriter-text,
+  #hero .hero-role .typewriter-cursor {
+    font-size: 1.15rem !important;
+  }
+
+  #hero .hero-bio {
+    font-size: 0.9rem !important;
+    line-height: 1.6 !important;
+    max-width: 320px !important;
+    margin: 14px auto 26px !important;
+  }
+
+  #hero .hero-cta-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  #hero .hero-cta-group a {
+    width: 100% !important;
+    padding: 14px 20px !important;
+    font-size: 1rem !important;
+  }
+
+  #hero .hero-cta-group a:first-child {
+    box-shadow: 0 0 24px -4px rgba(6, 182, 212, 0.45) !important;
+  }
+
+  #hero .hero-scroll-indicator {
+    padding-top: 28px !important;
+  }
+
+  /* 3. Sections & Cards (Single-Column Stacking + Clean Spacing) */
+  #about,
+  #services,
+  #projects,
+  #contact {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-top: 64px !important;
+    padding-bottom: 64px !important;
+  }
+
+  #about .bento-grid,
+  #services .services-grid,
+  #projects #projects-grid,
+  #contact .contact-grid,
+  #contact .contact-socials-grid,
+  #contact .contact-name-email-grid {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+  }
+
+  #about .bento-grid > div,
+  #services .services-grid > div,
+  #projects #projects-grid > .project-card,
+  #contact .contact-grid > div {
+    width: 100%;
+    max-width: 100%;
+    grid-column: span 1 !important;
+  }
+
+  #about .bento-card,
+  #services .service-card,
+  #contact .contact-info-card,
+  #contact .contact-form-card {
+    padding: 20px !important;
+    border-radius: 16px !important;
+  }
+
+  #about .config-code-card {
+    border-radius: 16px !important;
+  }
+
+  #about .config-code-card .config-code-block {
+    padding: 20px !important;
+  }
+
+  #about .config-code-card .config-code-block pre {
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    overflow-x: auto !important;
+    max-width: 100%;
+  }
+
+  #projects #projects-grid .project-card {
+    border-radius: 16px !important;
+  }
+
+  #projects #projects-grid .project-card-media {
+    height: 180px !important;
+    width: 100% !important;
+  }
+
+  #projects #projects-grid .project-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #projects #projects-grid .project-card-body {
+    padding: 20px !important;
+  }
+
+  #projects #projects-grid .project-card-footer {
+    padding: 0 20px 20px 20px !important;
+  }
+
+  #about .bento-card h3,
+  #about .bento-card h4,
+  #services .service-card h3,
+  #projects .project-card h3,
+  #contact h3 {
+    font-size: 1.2rem !important;
+    line-height: 1.35 !important;
+  }
+
+  #about .bento-card p,
+  #services .service-card p,
+  #projects .project-card p,
+  #contact .contact-info-desc,
+  #contact .contact-form-desc {
+    font-size: 0.92rem !important;
+    line-height: 1.6 !important;
+  }
 }
 
 
